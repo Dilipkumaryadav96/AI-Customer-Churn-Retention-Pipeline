@@ -1,5 +1,4 @@
 import sqlite3
-from turtle import st
 import pandas as pd
 import numpy as np
 from xgboost import XGBClassifier
@@ -8,9 +7,16 @@ from sklearn.metrics import accuracy_score
 from google import genai
 import json
 import time
+import os
+import streamlit as st
 
-# 🔑 Apni Gemini API Key yahan paste karein
-GEMINI_API_KEY = st.secrets["GEMINI_API_KEY"]
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+try:
+    GEMINI_API_KEY = st.secrets["GEMINI_API_KEY"]
+except (KeyError, FileNotFoundError):
+    pass
+if not GEMINI_API_KEY:
+    raise RuntimeError("GEMINI_API_KEY is missing")
 
 print("🤖 Step 5: Loading RFM Customer Data from SQLite...")
 conn = sqlite3.connect("data/ecommerce_churn.db")

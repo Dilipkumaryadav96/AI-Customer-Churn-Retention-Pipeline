@@ -20,4 +20,10 @@ An end-to-end Data Analytics & Generative AI system built to detect customer chu
 - **Data & ML:** Pandas, NumPy, Scikit-Learn, XGBoost
 - **Generative AI:** Google Gemini API (`google-genai`), Text-to-SQL Routing
 - **Visualization & Deployment:** Streamlit, Plotly, GitHub
+
+## 🔐 Local Setup
+1. Install dependencies with `pip install -r requirements.txt`.
+2. Create `.streamlit/secrets.toml` locally with `GEMINI_API_KEY="your-key"`; never commit this file.
+3. Keep input data and generated files under `data/` locally. This folder is ignored by Git because it may contain customer information.
+4. Start the dashboard with `python -m streamlit run src/APP.py`.
 -

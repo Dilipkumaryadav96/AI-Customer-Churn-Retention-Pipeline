@@ -3,13 +3,28 @@ import pandas as pd
 import sqlite3
 import plotly.express as px
 from google import genai
+import os
 
 st.set_page_config(
     page_title="AI Customer Churn & Retention Hub", page_icon="🚀", layout="wide"
 )
 
-# 🔑 Apni Gemini API Key yahan paste karein
-GEMINI_API_KEY = "AQ.Ab8RN6IxikaOgkaoeRSTJAH9xBvqhNUV8WMi8ygPmrl-6tlv-g"
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+try:
+    GEMINI_API_KEY = st.secrets["GEMINI_API_KEY"]
+except (KeyError, FileNotFoundError):
+    pass
+
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+
+
+def get_gemini_client():
+    if not GEMINI_API_KEY:
+        raise RuntimeError(
+            "Gemini API key missing. Add GEMINI_API_KEY to .streamlit/secrets.toml "
+            "or set it as an environment variable."
+        )
+    return genai.Client(api_key=GEMINI_API_KEY)
 
 
 @st.cache_data
@@ -131,6 +146,7 @@ with st.container(border=True):
             Analyze the User Question: "{q_now}"
             {schema_info}
 
+
             Rules:
             - Output ONLY a single valid SQLite SELECT query. No markdown, no explanation.
             - For Delhi queries, use `WHERE (UPPER(city) LIKE '%DELHI%' OR UPPER(state) = 'DELHI')`.
@@ -140,9 +156,9 @@ with st.container(border=True):
             """
             with st.spinner("🧠 Analyzing your question & fetching live answer..."):
                 try:
-                    fresh_client = genai.Client(api_key=GEMINI_API_KEY)
+                    fresh_client = get_gemini_client()
                     sql_resp = fresh_client.models.generate_content(
-                        model="gemini-3.5-flash-lite",
+                        model=GEMINI_MODEL,
                         contents=router_prompt,
                     )
                     clean_sql = (
@@ -162,7 +178,7 @@ if st.session_state.active_sql:
             conn.close()
 
             with st.spinner("💡 Generating Business Answer..."):
-                fresh_client = genai.Client(api_key=GEMINI_API_KEY)
+                fresh_client = get_gemini_client()
                 advisor_prompt = f"""
                         You are a Senior Data Analyst & E-Commerce Business Strategy Advisor.
                         User Question: "{q_now}"
@@ -178,7 +194,7 @@ if st.session_state.active_sql:
                         - Format currency in INR (₹) with clean bullet points.
                         """
                 ans_resp = fresh_client.models.generate_content(
-                    model="gemini-3.5-flash-lite",
+                    model=GEMINI_MODEL,
                     contents=advisor_prompt,
                 )
 
@@ -299,7 +315,7 @@ with tab2:
         progress_bar = st.progress(0)
         status_box = st.empty()
 
-        fresh_client = genai.Client(api_key=GEMINI_API_KEY)
+        fresh_client = get_gemini_client()
 
         for i, (_, row) in enumerate(target_batch.iterrows()):
             # Har customer ki exact situation automatic detect karna
@@ -325,7 +341,7 @@ with tab2:
             """
             try:
                 resp = fresh_client.models.generate_content(
-                    model="gemini-3.5-flash-lite",
+                    model=GEMINI_MODEL,
                     contents=prompt,
                 )
                 email_text = resp.text.strip()
